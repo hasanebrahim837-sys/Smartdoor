@@ -1,0 +1,27 @@
+# Smart Door Access Control System - Python Dependencies
+
+# Web framework
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+
+# Face recognition
+face-recognition==1.3.0
+opencv-python==4.8.1.78
+numpy>=1.24.0
+
+# Database
+sqlalchemy==2.0.23
+psycopg2-binary==2.9.9
+
+# Authentication
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+
+# HTTP client (for ESP32 communication)
+requests==2.31.0
+
+# Configuration
+python-dotenv==1.0.0
+
+# ASGI server
+python-multipart==0.0.6

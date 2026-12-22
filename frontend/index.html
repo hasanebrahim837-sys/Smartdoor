@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Smart Door Access</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Crect x='4' y='4' width='56' height='56' rx='12' fill='%232563eb'/%3E%3Crect x='19' y='29' width='26' height='20' rx='4' fill='none' stroke='%23ffffff' stroke-width='4'/%3E%3Cpath d='M24 29v-6a8 8 0 0 1 16 0v6' fill='none' stroke='%23ffffff' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='39' r='2.5' fill='%23ffffff'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="/static/style.css?v=20261215">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- ===== ACCESS PAGE ===== -->
+        <div id="access-page" class="page active">
+            <div class="header">
+                <div class="lock-icon" id="lock-icon">
+                    <svg class="ui-icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </div>
+                <h1>Smart Door Access</h1>
+                <p class="subtitle">Face Recognition Security System</p>
+            </div>
+
+            <div class="card" id="scan-section">
+                <p class="instruction">Position your face in front of the camera. Verification starts automatically when a face is detected.</p>
+                
+                <div class="camera-container" id="camera-container" style="display: none;">
+                    <video id="camera-preview" autoplay playsinline></video>
+                    <canvas id="camera-canvas" style="display: none;"></canvas>
+                    <div class="camera-overlay">
+                        <div class="face-guide" id="face-guide"></div>
+                    </div>
+                    <div class="scanning-indicator" id="scanning-indicator" style="display: none;">
+                        <div class="scan-line"></div>
+                    </div>
+                </div>
+
+                <div class="scan-status" id="scan-status" style="display: none;">
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>
+                    Looking for a face...
+                </div>
+
+                <button class="btn btn-primary" id="btn-start-scan" onclick="startFaceScan(false)">
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                    Start Face Scan
+                </button>
+
+                <button class="btn btn-outline" id="btn-cancel" style="display: none;" onclick="cancelScan()">
+                    Cancel
+                </button>
+            </div>
+
+            <!-- Result display -->
+            <div class="card result-card" id="result-section" style="display: none;">
+                <div class="result-icon" id="result-icon"></div>
+                <h2 id="result-title"></h2>
+                <p id="result-message"></p>
+                <p class="result-countdown" id="result-countdown"></p>
+                <button class="btn btn-outline" onclick="resetAccessPage(); startFaceScan(false);">New Scan</button>
+            </div>
+
+            <div class="footer">
+                <a href="#" onclick="showPage('admin-login')">Admin Panel</a>
+            </div>
+        </div>
+
+        <!-- ===== ADMIN LOGIN PAGE ===== -->
+        <div id="admin-login" class="page">
+            <div class="header">
+                <h1>
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    Admin Login
+                </h1>
+                <p class="subtitle">Authorized personnel only</p>
+            </div>
+
+            <form class="card" onsubmit="event.preventDefault(); adminLogin();">
+                <div class="form-group">
+                    <label for="admin-username">Username</label>
+                    <input type="text" id="admin-username" placeholder="Enter username" autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label for="admin-password">Password</label>
+                    <input type="password" id="admin-password" placeholder="Enter password" autocomplete="current-password">
+                </div>
+                <button type="submit" class="btn btn-primary">Login</button>
+                <div class="error-message" id="login-error" style="display: none;"></div>
+            </form>
+
+            <div class="footer">
+                <a href="#" onclick="showPage('access-page')">← Back to Access</a>
+            </div>
+        </div>
+
+        <!-- ===== ADMIN DASHBOARD ===== -->
+        <div id="admin-dashboard" class="page">
+            <div class="header">
+                <h1>
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    Admin Dashboard
+                </h1>
+                <p class="subtitle" id="admin-welcome">Welcome, admin</p>
+            </div>
+
+            <!-- Tab Navigation -->
+            <div class="tab-nav">
+                <button class="tab-btn active" onclick="switchTab('register-tab')">Register User</button>
+                <button class="tab-btn" onclick="switchTab('users-tab')">Users</button>
+                <button class="tab-btn" onclick="switchTab('attendance-tab')">Attendance</button>
+                <button class="tab-btn" onclick="switchTab('logs-tab')">Access Logs</button>
+                <button class="tab-btn" onclick="switchTab('status-tab')">Door Status</button>
+                <button class="tab-btn" onclick="switchTab('qr-tab')">Door QR Code</button>
+            </div>
+
+            <!-- Register User Tab -->
+            <div id="register-tab" class="tab-content active">
+                <div class="card">
+                    <h3>Register New User</h3>
+                    <div class="form-group">
+                        <label for="register-name">Full Name</label>
+                        <input type="text" id="register-name" placeholder="Enter person's name">
+                    </div>
+                    
+                    <div class="camera-container" id="register-camera-container" style="display: none;">
+                        <video id="register-camera-preview" autoplay playsinline></video>
+                        <canvas id="register-camera-canvas" style="display: none;"></canvas>
+                        <div class="camera-overlay">
+                            <div class="face-guide"></div>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary" id="btn-register-camera" onclick="startRegisterCamera()">
+                        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                        Open Camera
+                    </button>
+                    <button class="btn btn-secondary" id="btn-register-capture" style="display: none;" onclick="captureAndRegister()">
+                        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        Capture & Register
+                    </button>
+                    
+                    <div id="register-result" style="display: none;" class="result-inline"></div>
+                </div>
+            </div>
+
+            <!-- Users Tab -->
+            <div id="users-tab" class="tab-content">
+                <div class="card">
+                    <h3>Registered Users</h3>
+                    <div id="users-list" class="list-container">
+                        <p class="empty-state">Loading users...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Attendance Tab -->
+            <div id="attendance-tab" class="tab-content">
+                <div class="card">
+                    <h3>Student Attendance</h3>
+                    <div class="attendance-controls">
+                        <input type="date" id="attendance-date" onchange="loadAttendance()">
+                        <button class="btn btn-outline btn-sm" onclick="loadAttendance()">Refresh</button>
+                        <button class="btn btn-outline btn-sm" onclick="exportAttendanceCSV()">Export CSV</button>
+                    </div>
+                    <div class="attendance-summary" id="attendance-summary"></div>
+                    <div id="attendance-list" class="list-container">
+                        <p class="empty-state">Loading attendance...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Access Logs Tab -->
+            <div id="logs-tab" class="tab-content">
+                <div class="card">
+                    <h3>Access History</h3>
+                    <button class="btn btn-outline btn-sm" onclick="loadAccessLogs()">Refresh</button>
+                    <div id="logs-list" class="list-container">
+                        <p class="empty-state">Loading logs...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Door Status Tab -->
+            <div id="status-tab" class="tab-content">
+                <div class="card">
+                    <h3>Door Control</h3>
+                    <div class="door-status-display">
+                        <div class="status-icon" id="door-status-icon">
+                            <svg class="ui-icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        </div>
+                        <p class="status-text" id="door-status-text">Checking...</p>
+                    </div>
+                    <div class="door-controls">
+                        <button class="btn btn-success" onclick="remoteDoorControl('unlock')">
+                            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+                            Unlock Door
+                        </button>
+                        <button class="btn btn-danger" onclick="remoteDoorControl('lock')">
+                            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                            Lock Door
+                        </button>
+                    </div>
+                    <button class="btn btn-outline btn-sm" onclick="checkDoorStatus()">Refresh Status</button>
+                </div>
+            </div>
+
+            <!-- Door QR Code Tab -->
+            <div id="qr-tab" class="tab-content">
+                <div class="card" style="text-align: center;">
+                    <h3>Entrance QR Code</h3>
+                    <p class="instruction">Display or print this QR code outside the miniature house door. Visitors scan it to open the face verification page.</p>
+
+                    <div style="margin: 20px 0;">
+                        <img id="qr-image" src="/api/qr-code" alt="Door Access QR Code" style="max-width: 220px; border-radius: 12px; border: 4px solid var(--gray-200); box-shadow: var(--shadow);">
+                    </div>
+
+                    <div class="form-group" style="text-align: left;">
+                        <label for="custom-qr-url">Public / Tunnel URL (optional)</label>
+                        <input type="text" id="custom-qr-url" placeholder="e.g. https://xxxx.loca.lt">
+                        <small style="color: var(--gray-500); display: block; margin-top: 4px;">Leave empty to use the current host, or paste your ngrok / localtunnel HTTPS link for smartphones.</small>
+                    </div>
+
+                    <div style="display: flex; gap: 8px;">
+                        <button class="btn btn-primary" onclick="generateDoorQR()">
+                            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                            Update QR
+                        </button>
+                        <button class="btn btn-outline" onclick="openQRInNewTab()">
+                            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                            Open Fullscreen
+                        </button>
+                    </div>
+
+                    <p id="qr-target-text" style="font-size: 0.8rem; color: var(--gray-500); margin-top: 12px; word-break: break-all;"></p>
+                </div>
+            </div>
+
+            <div class="footer">
+                <a href="#" onclick="adminLogout()">Logout</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/script.js?v=20261215b"></script>
+</body>
+</html>

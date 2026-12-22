@@ -1,0 +1,243 @@
+================================================================================
+SMART DOOR ACCESS CONTROL SYSTEM - HARDWARE & CONFIGURATION GUIDE
+================================================================================
+
+TABLE OF CONTENTS
+1. Hardware Components & Wiring
+2. Power Supply Considerations
+3. Arduino IDE Setup & Libraries
+4. ESP32 Firmware Configuration (smart_door.ino)
+5. Blynk IoT Platform Configuration
+6. Backend Configuration (.env)
+7. Hardware Verification & Testing
+8. End-to-End System Workflow
+
+================================================================================
+1. HARDWARE COMPONENTS & WIRING
+================================================================================
+
+Required Components:
+- 1x ESP32 Development Board (ESP32-WROOM-32 / NodeMCU ESP-32)
+- 1x Servo Motor (SG90 for miniature door / MG995 or MG996R for heavier doors)
+- 1x Micro-USB or USB-C cable for ESP32 programming & power
+- Jumper wires and breadboard
+
+Wiring Connections:
+--------------------------------------------------------------------------------
+Servo Motor Wire       Function      Connect to ESP32 Pin
+--------------------------------------------------------------------------------
+Orange / Yellow        PWM Signal    GPIO 13 (configurable in smart_door.ino)
+Red                    Power (+5V)   VIN / 5V (or external 5V power supply)
+Brown / Black          Ground (GND)  GND
+--------------------------------------------------------------------------------
+
+Wiring Diagram:
+      ESP32 Development Board                    Servo Motor (SG90)
+    +---------------------------+               +-------------------+
+    |                           |  GPIO 13      |                   |
+    |                   GPIO 13 +---------------+ Signal (Orange/Y) |
+    |                           |               |                   |
+    |                    VIN/5V +---------------+ VCC    (Red)      |
+    |                           |               |                   |
+    |                       GND +---------------+ GND    (Brown/Blk)|
+    |                           |               |                   |
+    +---------------------------+               +-------------------+
+
+
+================================================================================
+2. POWER SUPPLY CONSIDERATIONS
+================================================================================
+
+- DO NOT power the servo from the ESP32's 3V3 pin. Servos require 4.8V - 6.0V.
+  Connecting to 3V3 can cause brownouts, ESP32 reboot loops, or board damage.
+- For small SG90 micro-servos: powering from the ESP32 VIN pin with a 2A+ USB 
+  phone charger/port is usually acceptable for miniature setups.
+- For metal-gear servos (MG995, MG996R): use a dedicated external 5V power supply 
+  (2A - 3A). Connect external power (+) to Servo Red, and connect external power (-) 
+  to both Servo GND and ESP32 GND (common ground is mandatory).
+
+
+================================================================================
+3. ARDUINO IDE SETUP & LIBRARIES
+================================================================================
+
+Step 1: Install ESP32 Board Support in Arduino IDE
+  1. Open Arduino IDE -> File -> Preferences.
+  2. In "Additional Boards Manager URLs", add:
+     https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
+  3. Go to Tools -> Board -> Boards Manager, search for "esp32" by Espressif and install.
+  4. Select your board under Tools -> Board -> esp32 -> "ESP32 Dev Module".
+
+Step 2: Install Required Libraries
+  Open Tools -> Manage Libraries... and search for & install:
+  1. "ESP32Servo" by Kevin Harrington
+  2. "Blynk" by Volodymyr Shymanskyy
+
+
+================================================================================
+4. ESP32 FIRMWARE CONFIGURATION (esp32/smart_door.ino)
+================================================================================
+
+Open esp32/smart_door.ino and configure the following parameters:
+
+A. Blynk Credentials (Lines 25-27):
+   #define BLYNK_TEMPLATE_ID   "TMPLxxxxxx"       // From Blynk Console
+   #define BLYNK_TEMPLATE_NAME "SmartDoor"        // Template name
+   #define BLYNK_AUTH_TOKEN    "YourAuthToken"    // From Blynk Device
+
+B. Wi-Fi Credentials (Lines 38-39):
+   const char* WIFI_SSID     = "Your_WiFi_SSID";     // 2.4 GHz Wi-Fi only
+   const char* WIFI_PASSWORD = "Your_WiFi_Password";
+
+C. Shared API Secret Key (Line 42):
+   const char* API_SECRET = "change-this-to-a-strong-secret-key";
+   * Must match the ESP32_API_SECRET in backend .env file.
+
+D. Servo Pin & Angles (Lines 45-50):
+   const int SERVO_PIN          = 13;     // GPIO connected to servo signal
+   const int SERVO_LOCKED_ANGLE = 0;      // Degrees when door is locked (0 deg)
+   const int SERVO_UNLOCK_ANGLE = 90;     // Degrees when door is unlocked (90 deg)
+   const unsigned long AUTO_RELOCK_DELAY_MS = 5000; // Relock after 5000ms (5 sec)
+
+Uploading & Finding IP Address:
+  1. Connect ESP32 via USB and select the correct COM port in Tools -> Port.
+  2. Click Upload.
+  3. Open Tools -> Serial Monitor, set baud rate to 115200.
+  4. Press the "EN" or "RST" button on the ESP32.
+  5. Note the output:
+       Connecting to Your_WiFi..... Connected!
+       [WIFI] IP Address: 192.168.1.45
+       [BLYNK] Connecting to Blynk...
+       [HTTP] Server started on port 80
+       [SYSTEM] Ready. Waiting for commands...
+  6. Copy the assigned IP address (e.g., 192.168.1.45).
+
+
+================================================================================
+5. BLYNK IOT PLATFORM CONFIGURATION
+================================================================================
+
+Log in to https://blynk.cloud:
+
+Step 1: Create Template
+  1. Go to Developer Zone -> Templates -> + New Template.
+  2. Name: SmartDoor
+  3. Hardware: ESP32
+  4. Connection Type: WiFi
+  5. Copy the generated BLYNK_TEMPLATE_ID and BLYNK_TEMPLATE_NAME to smart_door.ino.
+
+Step 2: Add Datastreams
+  In the Template -> Datastreams tab, add:
+  ------------------------------------------------------------------------------
+  Pin  Name          Data Type  Min/Max  Purpose
+  ------------------------------------------------------------------------------
+  V0   Door Status   Integer    0 / 1    0 = Locked, 1 = Unlocked
+  V1   Remote Open   Integer    0 / 1    Push Button to open door remotely
+  V2   Remote Close  Integer    0 / 1    Push Button to close door remotely
+  V3   Last Event    String     -        Displays access details / event log
+  ------------------------------------------------------------------------------
+
+Step 3: Configure Security Event
+  In the Template -> Events tab -> + Add Event:
+  - Event Name: unauthorized_access
+  - Event Code: unauthorized_access
+  - Type: Warning or Critical
+  - Enable: "Send notification to app" (alerts mobile app when unauthorized access occurs)
+
+Step 4: Create Dashboard
+  In Web Dashboard or Blynk Mobile App:
+  - Add a Value Display widget linked to V0 (Label: "Door Status")
+  - Add a Button widget linked to V1 (Push mode, Label: "Open Door")
+  - Add a Button widget linked to V2 (Push mode, Label: "Close Door")
+  - Add a Value Display / Label widget linked to V3 (Label: "Last Event")
+
+
+================================================================================
+6. BACKEND CONFIGURATION (.env)
+================================================================================
+
+In the project root, open the .env file:
+
+  # Set the IP reported in the Arduino Serial Monitor:
+  ESP32_IP=192.168.1.45
+  ESP32_PORT=80
+
+  # Must match API_SECRET in smart_door.ino:
+  ESP32_API_SECRET=change-this-to-a-strong-secret-key
+  ESP32_TIMEOUT=10
+
+  # Database (SQLite default for local development):
+  DATABASE_URL=sqlite:///C:/Users/ezrar/Desktop/IoT-UAS/database/smartdoor.db
+
+  # Server settings:
+  BACKEND_HOST=0.0.0.0
+  BACKEND_PORT=8000
+  SECRET_KEY=change-this-jwt-secret-key
+  ADMIN_USERNAME=admin
+  ADMIN_PASSWORD=admin123
+
+IMPORTANT:
+The computer running the Python backend and the ESP32 must both be connected 
+to the SAME Wi-Fi network/router so the backend can reach the ESP32's local IP.
+
+
+================================================================================
+7. HARDWARE VERIFICATION & TESTING
+================================================================================
+
+Test Python-to-ESP32 communication before using face recognition:
+
+1. Open PowerShell and navigate to the backend folder:
+   cd c:\Users\ezrar\Desktop\IoT-UAS\backend
+
+2. Run the test script against the real hardware:
+   python test_esp32_communication.py
+
+Expected Test Output:
+   [TEST 1] Checking if ESP32 is reachable...    ✓ ESP32 is reachable!
+   [TEST 2] Getting door status...               ✓ Status: {"status": "locked", "door": "closed"}
+   [TEST 3] Sending UNLOCK command...            ✓ Response: {"status": "unlocked", "door": "open"}
+            (Servo rotates to 90 degrees)
+   [TEST 4] Checking status while unlocked...    ✓ Status: {"status": "unlocked", "door": "open"}
+   [TEST 5] Waiting 3 seconds then LOCK...       ✓ Response: {"status": "locked", "door": "closed"}
+            (Servo returns to 0 degrees)
+   [TEST 6] Final status check...                ✓ Status: {"status": "locked", "door": "closed"}
+   [TEST 7] Sending unauthorized notification... ✓ Response: {"status": "notification_sent"}
+            (Blynk notification received on mobile)
+   ALL TESTS PASSED!
+
+
+================================================================================
+8. END-TO-END SYSTEM WORKFLOW
+================================================================================
+
+1. QR Code Display:
+   A QR code outside the door contains the URL:
+   http://<YOUR_COMPUTER_IP>:8000/
+
+2. Smartphone Access:
+   Visitor scans QR code with their smartphone camera, opening the webpage.
+
+3. Face Verification:
+   Visitor taps "Start Face Scan" -> allows camera access -> taps "Verify My Face".
+   Webpage captures image frame and sends it via HTTP POST to /api/verify-face.
+
+4. Backend Verification:
+   Python backend runs OpenCV liveness check and matches face against database.
+
+5. IF AUTHORIZED:
+   - Python sends HTTP POST to http://<ESP32_IP>/unlock with X-API-Key header.
+   - ESP32 rotates servo to 90 degrees (door unlocks).
+   - ESP32 updates Blynk V0 = 1 (Unlocked) and V3 = "Door opened by: <Name>".
+   - Webpage displays "Access Granted! Welcome, <Name>".
+   - After 5 seconds (AUTO_RELOCK_DELAY_MS), ESP32 automatically rotates servo 
+     back to 0 degrees (locked) and updates Blynk V0 = 0.
+
+6. IF UNAUTHORIZED:
+   - Door remains locked at 0 degrees.
+   - Python logs failed attempt in database.
+   - Python sends HTTP POST to http://<ESP32_IP>/notify-unauthorized.
+   - ESP32 triggers Blynk event "unauthorized_access".
+   - Blynk sends an alert notification to homeowner's phone.
+   - Webpage displays "Access Denied".
+================================================================================
